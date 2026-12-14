@@ -23,6 +23,7 @@ const ALLOWED_MIME_MAP = {
   gif: 'image/gif',
   webp: 'image/webp',
   mp4: 'video/mp4',
+  mov: 'video/quicktime',
   webm: 'video/webm',
   mp3: 'audio/mpeg',
   wav: 'audio/wav',
@@ -39,14 +40,22 @@ const MAX_SIZE = {
 const ABSOLUTE_MAX_SIZE = Math.max(...Object.values(MAX_SIZE));
 const ALLOWED_FOLDERS = new Set(['post_images', 'post_videos', 'messages', 'avatars', 'covers']);
 
-function detectFormat(buffer) {
+export function detectFormat(buffer) {
   for (const [format, signatures] of Object.entries(MAGIC_BYTES)) {
     if (buffer.length < 4) continue;
 
     if (format === 'mp4') {
-      if (buffer[0] !== 0x00 || buffer[1] !== 0x00 || buffer[2] !== 0x00) continue;
+      // MP4 and MOV share the ISO-BMFF container: "ftyp" box at offset 4,
+      // major brand at offset 8 ("qt  " = QuickTime/.mov). The leading box
+      // size bytes are not checked: they are non-zero for files over 16MB.
+      // Clients normally transcode .mov to a compressed MP4 before upload;
+      // a raw .mov reaching here is accepted as video/quicktime.
+      if (buffer.length < 12) continue;
       const ftypOffset = 4;
       if (buffer[ftypOffset] === 0x66 && buffer[ftypOffset + 1] === 0x74 && buffer[ftypOffset + 2] === 0x79 && buffer[ftypOffset + 3] === 0x70) {
+        if (buffer[8] === 0x71 && buffer[9] === 0x74 && buffer[10] === 0x20 && buffer[11] === 0x20) {
+          return 'mov';
+        }
         return 'mp4';
       }
       continue;
@@ -102,7 +111,7 @@ function detectFormat(buffer) {
 
 function getMediaType(format) {
   if (['jpeg', 'png', 'gif', 'webp'].includes(format)) return 'image';
-  if (['mp4', 'webm'].includes(format)) return 'video';
+  if (['mp4', 'mov', 'webm'].includes(format)) return 'video';
   if (['mp3', 'wav', 'ogg', 'flac', 'opus'].includes(format)) return 'audio';
   return null;
 }

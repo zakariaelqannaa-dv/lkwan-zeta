@@ -45,21 +45,33 @@ export default function useCompose(user) {
     const file = e.target.files[0];
     if (!file) return;
 
-    const ext = file.name.split('.').pop().toLowerCase();
-    if (!['mp4', 'webm'].includes(ext)) {
-      setError(`Unsupported format (.${ext}). Use MP4 (H.264) or WebM.`);
+    // .mov (e.g. iPhone videos) is accepted here and converted to a small
+    // MP4 in uploadVideo() before anything reaches Supabase Storage.
+    // Accept by extension OR by MIME type, so odd filenames (uppercase
+    // ".MOV", trailing spaces, missing/extra extensions from phone
+    // transfers) don't get rejected when the browser knows it's a video.
+    const ext = (file.name.split('.').pop() || '').trim().toLowerCase();
+    const videoExts = ['mp4', 'webm', 'mov'];
+    const videoMimes = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-quicktime'];
+    if (!videoExts.includes(ext) && !videoMimes.includes(file.type)) {
+      setError(`Unsupported format (.${ext}). Use MP4, WebM or MOV.`);
       e.target.value = '';
       return;
     }
 
-    if (!['video/mp4', 'video/webm'].includes(file.type) && !file.type.startsWith('video/')) {
-      setError('Unsupported video codec. Use H.264 MP4.');
+    // Some browsers leave file.type empty for .mov, so only reject a
+    // clearly non-video type when one is actually provided.
+    if (file.type && !file.type.startsWith('video/') && file.type !== 'application/octet-stream') {
+      setError('Unsupported video codec. Use MP4, WebM or MOV.');
       e.target.value = '';
       return;
     }
 
-    if (file.size > 20 * 1024 * 1024) {
-      setError('Video must be under 20MB');
+    // The picked file may be much larger than 20MB (raw 4K .mov often is):
+    // it gets compressed to under 20MB in the browser before upload.
+    // The cap here only guards against files too big to transcode in-page.
+    if (file.size > 200 * 1024 * 1024) {
+      setError('Video must be under 200MB');
       e.target.value = '';
       return;
     }
@@ -131,14 +143,30 @@ export default function useCompose(user) {
     if (typeof videoAttachment === 'string') return videoAttachment;
 
     let videoToUpload = videoAttachment;
+    const isMov = videoAttachment.name.toLowerCase().endsWith('.mov') || videoAttachment.type === 'video/quicktime';
     try {
-      videoToUpload = await compressVideo(videoAttachment);
-    } catch {}
+      // Compression is the first ~70% of the progress bar, upload the rest.
+      videoToUpload = await compressVideo(videoAttachment, {
+        onProgress: (pct) => setVideoUploadProgress(Math.round(pct * 0.7)),
+      });
+    } catch (err) {
+      // A .mov that fails to convert must not be uploaded as-is: browsers
+      // can't play it and it would waste Supabase Storage space.
+      if (isMov) {
+        throw new Error('Could not convert this .mov video. Try a shorter clip, or trim/export it as MP4 and retry.');
+      }
+      console.error('Video compression failed, uploading original:', err);
+    }
+    if (videoToUpload.size > 20 * 1024 * 1024) {
+      throw new Error('This video is still over 20MB after compression. Try a shorter clip.');
+    }
     const fileExt = videoToUpload.name.split('.').pop();
     const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.${fileExt}`;
     const filePath = `post_videos/${user.id}/${fileName}`;
-    setVideoUploadProgress(0);
-    const { error } = await uploadWithValidation(videoToUpload, filePath, setVideoUploadProgress);
+    setVideoUploadProgress(70);
+    const { error } = await uploadWithValidation(videoToUpload, filePath, (pct) =>
+      setVideoUploadProgress(70 + Math.round(pct * 0.3))
+    );
     if (error) throw error;
     const { data: urlData } = supabase.storage.from('media').getPublicUrl(filePath);
     return urlData.publicUrl;

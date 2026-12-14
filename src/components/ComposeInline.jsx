@@ -159,7 +159,7 @@ const ComposeInline = ({ user, onPostCreated }) => {
                   className="text-[#1d9bf0] hover:bg-[#1d9bf0]/10 p-1.5 rounded-full transition-colors" title="Upload Video">
                   <Play size={16} strokeWidth={2} />
                 </button>
-                <input ref={videoInputRef} type="file" className="hidden" onChange={handleVideoSelect} accept="video/mp4,video/webm" />
+                <input ref={videoInputRef} type="file" className="hidden" onChange={handleVideoSelect} accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" />
 
                 <button type="button" onClick={() => audioInputRef.current?.click()}
                   className="text-[#1d9bf0] hover:bg-[#1d9bf0]/10 p-1.5 rounded-full transition-colors" title="Upload Audio">

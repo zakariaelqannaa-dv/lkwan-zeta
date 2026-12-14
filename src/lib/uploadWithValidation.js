@@ -20,11 +20,15 @@ function detectFormatClient(buffer) {
     }
   }
 
-  if (view[0] === 0x00 && view[1] === 0x00 && view[2] === 0x00) {
-    const start = 4;
-    if (view[start] === 0x66 && view[start + 1] === 0x74 && view[start + 2] === 0x79 && view[start + 3] === 0x70) {
-      return 'mp4';
+  // MP4 and MOV share the ISO-BMFF container: box size (which may have a
+  // non-zero first byte on files over 16MB), then "ftyp", then the major
+  // brand -- "qt  " means QuickTime (.mov), anything else is MP4.
+  if (view[4] === 0x66 && view[5] === 0x74 && view[6] === 0x79 && view[7] === 0x70) {
+    if (buffer.byteLength >= 12) {
+      const brand = new TextDecoder('ascii').decode(view.slice(8, 12));
+      if (brand === 'qt  ') return 'mov';
     }
+    return 'mp4';
   }
 
   if (view[0] === 0x4F && view[1] === 0x67 && view[2] === 0x67 && view[3] === 0x53) {
@@ -123,7 +127,7 @@ export async function uploadWithValidation(file, filePath, onProgress) {
     const format = await validateClientSide(file);
     const contentTypeMap = {
       jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
-      webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm',
+      webp: 'image/webp', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
       mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg',
       flac: 'audio/flac', opus: 'audio/opus',
     };

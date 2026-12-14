@@ -106,7 +106,7 @@ const VideoPreview = ({ file, onRemove, uploadProgress = 0, maxHeightClass = 'ma
             <AlertTriangle size={20} className="text-[#f91880]" />
           </div>
           <p className="text-sm text-[#e7e9ea] font-medium mb-1">{isAudio ? 'Audio format not supported' : 'Video format not supported'}</p>
-          <p className="text-xs text-[#71767b] mb-4 max-w-[260px]">Your device may not support this format. Try using MP3 or MP4 (H.264).</p>
+          <p className="text-xs text-[#71767b] mb-4 max-w-[260px]">Your device may not support this format. Try using MP3 or MP4 (H.264). MOV files are converted to MP4 automatically when you post.</p>
           <div className="flex items-center gap-2">
             <button
               type="button"

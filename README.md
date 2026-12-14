@@ -265,11 +265,11 @@ Vercel is the supported target (`vercel.json` builds with `npx vite build`, outp
 
 ## Media Upload and Security
 
-- Client: extension + size checks, image resize to max 1920x1080 JPEG q0.8, video transcode (H.264 720p, AAC, 120s cap, skip if <2MB or WebM), XHR progress with 120s timeout (`src/lib/uploadWithValidation.js`).
+- Client: extension + size checks, image resize to max 1920x1080 JPEG q0.8, video transcode in the browser (H.264/AAC MP4, max 720p, bitrate sized to the clip length so the stored file stays well under the 20MB server cap, 120s cap; MP4/WebM under 2MB pass through). `.mov` files (e.g. from iPhones) are accepted at the picker (up to 200MB) and always transcoded to compressed MP4 before upload, so Supabase Storage only holds the small MP4; if a `.mov` cannot be converted the post is rejected instead of uploading the raw file. XHR progress with 120s timeout (`src/lib/uploadWithValidation.js`).
 - Server (`POST /api/validate-upload?path=<folder>/<uid>/<file>`):
   - Requires `Authorization: Bearer <supabase-jwt>`, validates user via service-role `auth.getUser()`.
   - Path must be exactly `folder/uid/filename`, folder in `post_images, post_videos, messages, avatars, covers`, `uid === auth.uid()`.
-  - Magic-byte detection for `jpeg, png, gif, webp, mp4, webm, mp3, wav, ogg, flac, opus`; rejects unknown types.
+  - Magic-byte detection for `jpeg, png, gif, webp, mp4, mov, webm, mp3, wav, ogg, flac, opus` (`mov` = `ftyp` major brand `qt  `, stored as `video/quicktime` if a raw MOV ever reaches the server); rejects unknown types.
   - Limits: images 10MB, video/audio 20MB. Folder-type gating (e.g. `avatars` = images only).
   - Uploads with `service-role` and returns `publicUrl`.
 - Rendering: `react-markdown` + `rehype-sanitize` for posts, sandboxed iframes for embeds.
