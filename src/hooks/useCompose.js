@@ -153,7 +153,8 @@ export default function useCompose(user) {
       // A .mov that fails to convert must not be uploaded as-is: browsers
       // can't play it and it would waste Supabase Storage space.
       if (isMov) {
-        throw new Error('Could not convert this .mov video. Try a shorter clip, or trim/export it as MP4 and retry.');
+        const detail = err?.message ? ` (${err.message})` : '';
+        throw new Error(`Could not convert this .mov video${detail}. Try a shorter clip, or trim/export it as MP4 and retry.`);
       }
       console.error('Video compression failed, uploading original:', err);
     }
