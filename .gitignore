@@ -10,11 +10,7 @@ schema.json
 # Supabase config
 supabase/
 
-# API client (contains keys)
-src/supabaseClient.js
-
 # Deployment config
-vercel.json
 .vercel
 
 # Build output
@@ -46,3 +42,4 @@ Thumbs.db
 
 # Old Next.js styles (unused, all Tailwind now)
 styles/
+.env*

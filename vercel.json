@@ -1,0 +1,11 @@
+{
+  "env": {
+    "VERCEL_OBSERVABILITY_ENABLED": "0"
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
