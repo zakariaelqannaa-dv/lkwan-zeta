@@ -214,31 +214,31 @@ const ComposePage = ({ user }) => {
           {content.length > 0 && <span className="text-xs text-steel">{content.length}/4000</span>}
         </div>
 
-            {(previews.length > 0 || videoAttachment) && (
-              <MediaAspectPicker value={mediaAspectRatio} onChange={setMediaAspectRatio} />
-            )}
+        {(previews.length > 0 || videoAttachment) && (
+          <MediaAspectPicker value={mediaAspectRatio} onChange={setMediaAspectRatio} />
+        )}
 
-            {previews.length > 0 && (
-              <div className={`mt-2 grid gap-2 ${previews.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                {previews.map((preview, i) => (
-                  <div
-                    key={i}
-                    className={`relative group/preview rounded-xl overflow-hidden border border-white/[0.06] ${isFixedMediaAspectRatio(mediaAspectRatio) ? 'mx-auto' : ''}`}
-                    style={mediaAspectRatioStyle(mediaAspectRatio)}
-                  >
-                    <img
-                      src={preview}
-                      alt={`Attachment ${i+1}`}
-                      className={isFixedMediaAspectRatio(mediaAspectRatio) ? 'w-full h-full block object-cover' : 'w-full h-48 object-cover'}
-                    />
-                    <button type="button" onClick={() => removeImage(i)} aria-label="Remove image"
-                      className="absolute top-2 right-2 w-7 h-7 bg-black/65 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white rounded-full flex items-center justify-center active:scale-90 transition-all duration-150 ease-apple">
-                      <X size={14} />
-                    </button>
-                  </div>
-                ))}
+        {previews.length > 0 && (
+          <div className={`mt-2 grid gap-2 ${previews.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+            {previews.map((preview, i) => (
+              <div
+                key={i}
+                className={`relative group/preview rounded-xl overflow-hidden border border-white/[0.06] ${isFixedMediaAspectRatio(mediaAspectRatio) ? 'mx-auto' : ''}`}
+                style={mediaAspectRatioStyle(mediaAspectRatio)}
+              >
+                <img
+                  src={preview}
+                  alt={`Attachment ${i+1}`}
+                  className={isFixedMediaAspectRatio(mediaAspectRatio) ? 'w-full h-full block object-cover' : 'w-full h-48 object-cover'}
+                />
+                <button type="button" onClick={() => removeImage(i)} aria-label="Remove image"
+                  className="absolute top-2 right-2 w-7 h-7 bg-black/65 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white rounded-full flex items-center justify-center active:scale-90 transition-all duration-150 ease-apple">
+                  <X size={14} />
+                </button>
               </div>
-            )}
+            ))}
+          </div>
+        )}
 
         {videoAttachment && (
           <VideoPreview file={videoAttachment} onRemove={() => { setVideoAttachment(null); }}
