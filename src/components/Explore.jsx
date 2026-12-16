@@ -1,95 +1,20 @@
-import { useEffect, useState, useCallback } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { supabase } from '../supabaseClient';
-import { Code, Palette, PenTool, Rocket, Zap, Globe, Search, X, Loader2 } from 'lucide-react';
+import { useEffect } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
+import { Loader2, UserPlus, Check } from 'lucide-react';
 import PostCard from './PostCard';
 import VerificationBadge from './VerificationBadge';
 import useSearch from '../hooks/useSearch';
-
-const COLOR_MAP = ['text-blue-500', 'text-rose-500', 'text-amber-500', 'text-purple-500', 'text-orange-500', 'text-yellow-500', 'text-green-500', 'text-cyan-500'];
-const ICON_LIST = [Code, Palette, Globe, PenTool, Rocket, Zap, Globe, Code];
-
-const DEFAULT_CATEGORIES = [
-  { title: 'Software Engineering', slug: 'Software Engineering', icon: Code, color: 'text-blue-500' },
-  { title: 'Art & Design', slug: 'Art & Design', icon: Palette, color: 'text-rose-500' },
-  { title: 'Philosophy', slug: 'Philosophy', icon: Globe, color: 'text-amber-500' },
-  { title: 'Creative Writing', slug: 'Creative Writing', icon: PenTool, color: 'text-purple-500' },
-  { title: 'Indie Hacking', slug: 'Indie Hacking', icon: Rocket, color: 'text-orange-500' },
-  { title: 'Minimalism', slug: 'Minimalism', icon: Zap, color: 'text-yellow-500' },
-];
+import { useDiscover } from '../hooks/useDiscover';
+import SearchPill from './ui/SearchPill';
 
 const Explore = () => {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
-  const [suggestions, setSuggestions] = useState([]);
-  const [currentUser, setCurrentUser] = useState(null);
-  const [followingIds, setFollowingIds] = useState(new Set());
-  const [loadingFollow, setLoadingFollow] = useState(null);
-  const [trends, setTrends] = useState([]);
+  const { categories, trends, suggestions, currentUser, followingIds, loadingFollow, handleFollow } = useDiscover();
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   useEffect(() => {
-    const init = async () => {
-      const { data: cats } = await supabase.from('categories').select('name').order('name');
-      if (cats && cats.length > 0) {
-        setCategories(cats.map((c, i) => ({
-          title: c.name, slug: c.name,
-          icon: ICON_LIST[i % ICON_LIST.length],
-          color: COLOR_MAP[i % COLOR_MAP.length]
-        })));
-      }
-      if (cats && cats.length > 0) {
-        setTrends(cats.map(c => c.name));
-      } else {
-        setTrends(['Minimalism', 'Indie Hacking', 'Creative Writing', 'Philosophy', 'Software Engineering', 'Art & Design', 'Digital Art', 'Productivity']);
-      }
-
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        setCurrentUser(user);
-        const { data: followed } = await supabase
-          .from('follows')
-          .select('following_id')
-          .eq('follower_id', user.id);
-        const followedSet = new Set(followed?.map(f => f.following_id) || []);
-        setFollowingIds(followedSet);
-
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, username, display_name, avatar_url, bio')
-          .neq('id', user.id)
-          .order('created_at', { ascending: false })
-          .limit(15);
-
-        const filtered = (profiles || []).filter(p => !followedSet.has(p.id)).slice(0, 4);
-        setSuggestions(filtered);
-      }
-    };
-    init();
-  }, []);
-
-  const handleFollow = useCallback(async (targetId) => {
-    if (!currentUser || loadingFollow) return;
-    setLoadingFollow(targetId);
-
-    const isFollowing = followingIds.has(targetId);
-
-    if (isFollowing) {
-      await supabase.from('follows').delete().match({ follower_id: currentUser.id, following_id: targetId });
-      setFollowingIds(prev => { const s = new Set(prev); s.delete(targetId); return s; });
-    } else {
-      await supabase.from('follows').insert([{ follower_id: currentUser.id, following_id: targetId }]);
-      setFollowingIds(prev => new Set(prev).add(targetId));
-      setTimeout(() => setSuggestions(prev => prev.filter(s => s.id !== targetId)), 800);
-    }
-
-    setLoadingFollow(null);
-  }, [currentUser, followingIds, loadingFollow]);
-
-  useEffect(() => {
-    const param = searchParams.get('search');
+    const param = searchParams.get('q') ?? searchParams.get('search');
     if (param) setSearchQuery(param);
   }, [searchParams]);
 
@@ -106,59 +31,39 @@ const Explore = () => {
   };
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <header className="sticky top-0 z-40 bg-black/80 backdrop-blur-md border-b border-[#2f3336]">
-        <div className="flex items-center px-4 h-[53px]">
+    <div className="flex flex-col min-h-screen max-sm:bg-black">
+      <header className="sticky top-0 z-30 bg-[#0A0D14]/82 max-sm:bg-black/82 backdrop-blur-2xl border-b border-white/[0.08] pt-[env(safe-area-inset-top)]">
+        <div className="flex items-center px-3.5 sm:px-4 py-2.5">
           <div className="flex-1 min-w-0 max-w-full sm:max-w-xl">
-            <div className="flex items-center h-8 rounded-lg px-3 bg-transparent border border-[#2f3336] focus-within:border-[#1d9bf0] transition-colors duration-150">
-              <Search size={14} className="shrink-0 text-[#71767b] mr-2" />
-              <input
-                type="text"
-                placeholder="Search users and posts..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent outline-none text-sm font-normal text-[#e7e9ea] placeholder-[#71767b]"
-                style={{ fontSize: '16px' }}
-                autoComplete="off"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="p-1 hover:bg-[#16181c] rounded-full transition shrink-0 text-[#71767b]"
-                >
-                  <X size={12} />
-                </button>
-              )}
-            </div>
+            <SearchPill value={searchQuery} onChange={setSearchQuery} placeholder="Search LKWAN..." />
           </div>
         </div>
       </header>
 
-      {searchQuery.length >= 2 ? (
+      {searchQuery.length >= 1 ? (
         <div className="pb-32">
           {searching ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 size={16} className="animate-spin text-[#71767b]" />
+              <Loader2 size={16} className="animate-spin text-steel" />
             </div>
           ) : (
             <>
               {users.length > 0 && (
-                <div className="p-4 border-b border-[#2f3336]">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#71767b] mb-3 px-2">Identities</h3>
+                <div className="p-4 border-b border-line">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-steel mb-3 px-2">Identities</h3>
                   <div className="grid grid-cols-1 gap-2">
                     {users.map(u => (
                       <Link
                         key={u.id}
                         to={`/u/${u.username}`}
-                        className="flex items-center gap-3 p-3 bg-[#16181c] rounded-lg transition hover:bg-[#1a1c1e]"
+                        className="flex items-center gap-3 p-3 rounded-2xl bg-[#16181C] border border-[#2F3336] shadow-card transition-all duration-150 ease-expo hover:bg-elevated active:scale-[0.99]"
                       >
-                        <div className="w-10 h-10 rounded-full bg-[#2f3336] flex items-center justify-center font-bold text-[#71767b] overflow-hidden shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-elevated flex items-center justify-center font-bold text-steel overflow-hidden shrink-0 ring-2 ring-accentbright/30">
                           {u.avatar_url ? <img src={u.avatar_url} className="w-full h-full object-cover" alt={u?.username || 'Avatar'} /> : u.username.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-bold text-sm text-[#e7e9ea] truncate inline-flex items-center gap-1" title={u.display_name || u.username}>{u.display_name || u.username}<VerificationBadge user={u} size="sm" /></p>
-                          <p className="text-xs text-[#71767b] font-normal">{u.username}</p>
+                          <p className="font-display font-bold tracking-[-0.02em] text-sm text-white truncate inline-flex items-center gap-1" title={u.display_name || u.username}>{u.display_name || u.username}<VerificationBadge user={u} size="sm" /></p>
+                          <p className="text-xs text-steel font-normal">{u.username}</p>
                         </div>
                       </Link>
                     ))}
@@ -172,19 +77,19 @@ const Explore = () => {
                   ))}
                   <div ref={sentinelRef} className="flex items-center justify-center py-6 px-4">
                     {loadingMore ? (
-                      <div className="flex items-center gap-2 text-[#71767b]">
+                      <div className="flex items-center gap-2 text-steel">
                         <Loader2 size={14} className="animate-spin" />
                         <span className="text-xs font-medium">Loading...</span>
                       </div>
                     ) : !hasMore && searchResults.length > 0 ? (
-                      <div className="w-8 h-px bg-[#2f3336]"></div>
+                      <div className="w-8 h-px bg-line"></div>
                     ) : null}
                   </div>
                 </div>
               ) : users.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-24 px-4 text-center">
-                  <svg viewBox="0 0 24 24" className="w-8 h-8 text-[#2f3336] mb-3" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                  <p className="text-[#71767b] text-sm font-normal">No results found. Try #hashtag or @username.</p>
+                  <svg viewBox="0 0 24 24" className="w-8 h-8 text-white/20 mb-3" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+                  <p className="text-steel text-sm font-normal">No results found. Try #hashtag or @username.</p>
                 </div>
               ) : null}
             </>
@@ -194,14 +99,14 @@ const Explore = () => {
         <div className="px-4 pb-32">
           {/* ── Trending ────────────────────────────────────── */}
           {trends.length > 0 && (
-            <div className="py-4 border-b border-[#2f3336]">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#71767b] mb-3">Trending</h3>
-              <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="py-4 border-b border-white/[0.08]">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-steel mb-3">Trending</h3>
+              <div className="flex gap-2 overflow-x-auto scrollbar-none snap-x pb-1">
                 {trends.map((name) => (
                   <Link
                     key={name}
                     to={`/explore?search=${encodeURIComponent('#' + name.replace(/\s/g, ''))}`}
-                    className="flex-shrink-0 px-3 py-1 rounded-full border border-[#2f3336] text-xs text-[#71767b] hover:text-[#e7e9ea] hover:border-[#71767b] transition-colors"
+                    className="snap-start flex-shrink-0 px-3.5 py-1.5 rounded-full bg-white/[0.05] border border-white/[0.10] text-xs font-medium text-slate-200 hover:bg-white/[0.10] hover:text-white transition-all duration-150 ease-apple active:scale-[0.95]"
                   >
                     #{name.replace(/\s/g, '')}
                   </Link>
@@ -212,42 +117,53 @@ const Explore = () => {
 
           {/* ── Who to Follow ───────────────────────────────── */}
           {currentUser && suggestions.length > 0 && (
-            <div className="py-4 border-b border-[#2f3336]">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#71767b] mb-3">Who to follow</h3>
-              <div className="flex gap-3 overflow-x-auto pb-1">
+            <div className="py-4 border-b border-white/[0.08]">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-steel flex items-center gap-1.5">
+                  <UserPlus size={13} className="text-accentbright" />
+                  Who to follow
+                </h3>
+                <Link to="/explore" className="text-xs font-semibold text-accentbright hover:underline">
+                  Show more
+                </Link>
+              </div>
+              <div className="flex gap-3 overflow-x-auto scrollbar-none snap-x snap-mandatory pb-2 pt-0.5 -mx-4 px-4">
                 {suggestions.map(p => {
                   const isFollowing = followingIds.has(p.id);
                   const isLoading = loadingFollow === p.id;
                   return (
                     <div
                       key={p.id}
-                      className="flex-shrink-0 w-36 border border-[#2f3336] rounded-lg p-3 flex flex-col items-center gap-2"
+                      className="snap-start flex-shrink-0 w-[168px] sm:w-[184px] rounded-2xl bg-surface border border-white/[0.08] shadow-card p-4 flex flex-col items-center text-center gap-3 transition-all duration-200 ease-apple hover:bg-elevated hover:border-white/[0.16] hover:-translate-y-0.5"
                     >
-                      <Link to={`/u/${p.username}`} className="flex flex-col items-center gap-1.5 w-full">
-                        <div className="w-9 h-9 rounded-full bg-[#2f3336] overflow-hidden shrink-0 flex items-center justify-center text-xs font-bold text-[#71767b]">
+                      <Link to={`/u/${p.username}`} className="flex flex-col items-center gap-2 w-full min-w-0 group">
+                        <div className="w-14 h-14 rounded-full bg-accent/15 overflow-hidden shrink-0 flex items-center justify-center text-base font-bold text-accentbright ring-2 ring-accentbright/30 group-hover:ring-accentbright/60 transition-shadow">
                           {p.avatar_url
                             ? <img src={p.avatar_url} alt={p.username} className="w-full h-full object-cover" />
                             : p.username.charAt(0).toUpperCase()
                           }
                         </div>
-                        <div className="text-center min-w-0 w-full">
-                          <p className="font-bold text-[11px] text-[#e7e9ea] truncate w-full inline-flex items-center gap-1 justify-center" title={p.display_name || p.username}>{p.display_name || p.username}<VerificationBadge user={p} size="sm" /></p>
+                        <div className="min-w-0 w-full">
+                          <p className="font-display font-bold tracking-[-0.02em] text-sm text-white flex items-center justify-center gap-1" title={p.display_name || p.username}>
+                            <span className="truncate">{p.display_name || p.username}</span>
+                            <VerificationBadge user={p} size="sm" />
+                          </p>
+                          <p className="text-xs text-steel truncate">@{p.username}</p>
                         </div>
                       </Link>
                       <button
                         type="button"
                         onClick={() => handleFollow(p.id)}
                         disabled={isLoading}
-                        className={`w-full py-1 rounded-lg text-[11px] font-medium transition-colors flex items-center justify-center gap-1 bg-[#1d9bf0] text-white ${
-                          isFollowing ? 'opacity-70' : ''
-                        }`}
+                        aria-pressed={isFollowing}
+                        className={`w-full h-9 min-w-[104px] text-[13px] font-semibold gap-1.5 ${isFollowing ? 'apple-btn-following' : 'apple-btn-white'}`}
                       >
                         {isLoading ? (
-                          <Loader2 size={10} className="animate-spin" />
+                          <Loader2 size={13} className="animate-spin" />
                         ) : isFollowing ? (
-                          'Following'
+                          <><Check size={13} strokeWidth={2.5} />Following</>
                         ) : (
-                          'Follow'
+                          <><UserPlus size={13} strokeWidth={2.5} />Follow</>
                         )}
                       </button>
                     </div>
@@ -259,23 +175,24 @@ const Explore = () => {
 
           {/* ── Categories ──────────────────────────────────── */}
           <div className="py-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#71767b] mb-3">Explore topics</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-steel mb-3">Explore topics</h3>
+            <div className="grid grid-cols-2 gap-2.5">
               {categories.map((cat) => {
                 const Icon = cat.icon;
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={cat.title}
                     onClick={() => handleCategoryClick(cat.slug)}
-                    className="border border-[#2f3336] rounded-lg p-4 cursor-pointer hover:bg-[#080808] transition-colors"
+                    className="text-left rounded-2xl bg-[#16181C]/90 border border-white/[0.10] shadow-card p-3.5 sm:p-4 cursor-pointer transition-all duration-200 ease-apple hover:bg-elevated hover:border-white/[0.16] active:scale-[0.97]"
                   >
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className={cat.color}>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                      <div className={`w-8 h-8 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center shrink-0 ${cat.color}`}>
                         <Icon size={16} strokeWidth={2} />
                       </div>
-                      <h3 className="text-sm font-bold text-[#e7e9ea]">{cat.title}</h3>
+                      <h4 className="font-display text-[13px] sm:text-sm font-bold tracking-[-0.02em] text-white leading-snug">{cat.title}</h4>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
