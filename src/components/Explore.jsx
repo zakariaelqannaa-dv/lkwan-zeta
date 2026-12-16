@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { Loader2, UserPlus, Check } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import WhoToFollowCarousel from './WhoToFollowCarousel';
 import PostCard from './PostCard';
 import VerificationBadge from './VerificationBadge';
 import useSearch from '../hooks/useSearch';
@@ -117,60 +118,11 @@ const Explore = () => {
 
           {/* ── Who to Follow ───────────────────────────────── */}
           {currentUser && suggestions.length > 0 && (
-            <div className="py-4 border-b border-white/[0.08]">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-steel flex items-center gap-1.5">
-                  <UserPlus size={13} className="text-accentbright" />
-                  Who to follow
-                </h3>
-                <Link to="/explore" className="text-xs font-semibold text-accentbright hover:underline">
-                  Show more
-                </Link>
-              </div>
-              <div className="flex gap-3 overflow-x-auto scrollbar-none snap-x snap-mandatory pb-2 pt-0.5 -mx-4 px-4">
-                {suggestions.map(p => {
-                  const isFollowing = followingIds.has(p.id);
-                  const isLoading = loadingFollow === p.id;
-                  return (
-                    <div
-                      key={p.id}
-                      className="snap-start flex-shrink-0 w-[168px] sm:w-[184px] rounded-2xl bg-surface border border-white/[0.08] shadow-card p-4 flex flex-col items-center text-center gap-3 transition-all duration-200 ease-apple hover:bg-elevated hover:border-white/[0.16] hover:-translate-y-0.5"
-                    >
-                      <Link to={`/u/${p.username}`} className="flex flex-col items-center gap-2 w-full min-w-0 group">
-                        <div className="w-14 h-14 rounded-full bg-accent/15 overflow-hidden shrink-0 flex items-center justify-center text-base font-bold text-accentbright ring-2 ring-accentbright/30 group-hover:ring-accentbright/60 transition-shadow">
-                          {p.avatar_url
-                            ? <img src={p.avatar_url} alt={p.username} className="w-full h-full object-cover" />
-                            : p.username.charAt(0).toUpperCase()
-                          }
-                        </div>
-                        <div className="min-w-0 w-full">
-                          <p className="font-display font-bold tracking-[-0.02em] text-sm text-white flex items-center justify-center gap-1" title={p.display_name || p.username}>
-                            <span className="truncate">{p.display_name || p.username}</span>
-                            <VerificationBadge user={p} size="sm" />
-                          </p>
-                          <p className="text-xs text-steel truncate">@{p.username}</p>
-                        </div>
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => handleFollow(p.id)}
-                        disabled={isLoading}
-                        aria-pressed={isFollowing}
-                        className={`w-full h-9 min-w-[104px] text-[13px] font-semibold gap-1.5 ${isFollowing ? 'apple-btn-following' : 'apple-btn-white'}`}
-                      >
-                        {isLoading ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : isFollowing ? (
-                          <><Check size={13} strokeWidth={2.5} />Following</>
-                        ) : (
-                          <><UserPlus size={13} strokeWidth={2.5} />Follow</>
-                        )}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <WhoToFollowCarousel
+              suggestions={suggestions}
+              followingIds={followingIds}
+              onFollow={handleFollow}
+            />
           )}
 
           {/* ── Categories ──────────────────────────────────── */}
