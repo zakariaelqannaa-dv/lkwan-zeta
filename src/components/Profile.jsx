@@ -5,6 +5,7 @@ import PostCard from './PostCard';
 import EditProfileModal from './EditProfileModal';
 import { ChevronLeft, Calendar, ExternalLink, Loader2, X } from 'lucide-react';
 import VerificationBadge from './VerificationBadge';
+import PillTabs from './ui/PillTabs';
 import { getVerificationType } from '../lib/verified';
 
 const Profile = ({ currentUser }) => {
@@ -247,27 +248,27 @@ const Profile = ({ currentUser }) => {
   const displayedPosts = getDisplayedPosts();
 
   if (loading && !profile) return (
-    <div className="bg-black min-h-screen animate-pulse">
-      <div className="h-[100px] sm:h-[150px] bg-[#16181c] w-full" />
+    <div className="bg-canvas min-h-screen animate-pulse">
+      <div className="h-[100px] sm:h-[150px] bg-surface w-full" />
       <div className="px-4 sm:px-6">
-        <div className="w-[100px] h-[100px] sm:w-[136px] sm:h-[136px] rounded-full bg-[#16181c] -mt-[50px] sm:-mt-[68px] border-2 border-black mb-3" />
+        <div className="w-[100px] h-[100px] sm:w-[136px] sm:h-[136px] rounded-full bg-surface -mt-[50px] sm:-mt-[68px] border-2 border-canvas mb-3" />
         <div className="space-y-2 mt-3">
-          <div className="h-5 w-40 bg-[#16181c] rounded" />
-          <div className="h-4 w-24 bg-[#16181c] rounded" />
-          <div className="h-3 w-64 bg-[#16181c] rounded mt-3" />
+          <div className="h-5 w-40 bg-surface rounded" />
+          <div className="h-4 w-24 bg-surface rounded" />
+          <div className="h-3 w-64 bg-surface rounded mt-3" />
         </div>
       </div>
-      <div className="border-b border-[#2f3336] mt-4">
+      <div className="border-b border-line mt-4">
         <div className="flex">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="flex-1 h-[53px] bg-[#16181c] mx-0.5" />
+            <div key={i} className="flex-1 h-[53px] bg-surface mx-0.5" />
           ))}
         </div>
       </div>
     </div>
   );
 
-  if (!loading && !profile) return <div className="p-20 text-center text-[#71767b] font-medium">User not found</div>;
+  if (!loading && !profile) return <div className="p-20 text-center text-steel font-medium">User not found</div>;
 
   const isOwnProfile = currentUser?.id === profile?.id;
 
@@ -308,23 +309,23 @@ const Profile = ({ currentUser }) => {
   ];
 
   return (
-    <div className="bg-black min-h-screen">
-      <header className="sticky top-0 z-20 bg-black/80 backdrop-blur-md border-b border-[#2f3336]">
-        <div className="flex items-center gap-6 px-4 h-[53px]">
-          <button type="button" onClick={() => navigate(-1)} className="p-1.5 hover:bg-[#16181c] rounded-full transition-colors text-[#e7e9ea]">
-            <ChevronLeft size={20} />
+    <div className="bg-canvas min-h-screen">
+      <header className="sticky top-0 z-20 bg-[#0E121B]/80 backdrop-blur-xl border-b border-white/[0.08]">
+        <div className="flex items-center gap-5 px-4 h-[53px]">
+          <button type="button" onClick={() => navigate(-1)} aria-label="Go back" className="apple-icon-btn w-8 h-8 -ml-1">
+            <ChevronLeft size={18} strokeWidth={2.2} />
           </button>
           <div className="flex flex-col leading-tight">
-            <h2 className="text-base font-bold text-[#e7e9ea] inline-flex items-center gap-1">
+            <h2 className="font-display text-base font-bold tracking-[-0.02em] text-white inline-flex items-center gap-1">
               {profile?.display_name || profile?.username}
               <VerificationBadge user={profile} size="sm" onClick={() => handleVerificationClick(getVerificationType(profile))} />
             </h2>
-            <span className="text-[12px] text-[#71767b] pb-px">{profile?.posts_count ?? posts.length} posts</span>
+            <span className="text-[12px] text-steel pb-px tabular-nums">{profile?.posts_count ?? posts.length} posts</span>
           </div>
         </div>
       </header>
 
-      <div className="h-[100px] sm:h-[150px] bg-[#2f3336] w-full relative">
+      <div className="h-[100px] sm:h-[150px] bg-hero-grad w-full relative">
         {profile?.cover_url && (
           <img src={profile.cover_url} alt="Cover" className="w-full h-full object-cover" />
         )}
@@ -332,7 +333,7 @@ const Profile = ({ currentUser }) => {
 
       <div className="px-4 sm:px-6">
         <div className="-mt-[50px] sm:-mt-[68px] relative z-10 mb-2">
-          <div className="w-[100px] h-[100px] sm:w-[136px] sm:h-[136px] rounded-full bg-[#2f3336] overflow-hidden flex items-center justify-center text-2xl sm:text-4xl font-bold text-[#71767b] border-[3px] border-black">
+          <div className="w-[100px] h-[100px] sm:w-[136px] sm:h-[136px] rounded-full bg-elevated overflow-hidden flex items-center justify-center text-2xl sm:text-4xl font-bold text-steel border-[3px] border-black ring-4 ring-black">
             {profile?.avatar_url ? (
               <img src={profile.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
             ) : (
@@ -342,15 +343,15 @@ const Profile = ({ currentUser }) => {
         </div>
 
         <div className="mt-1">
-          <h1 className="text-[22px] font-bold text-[#e7e9ea] leading-tight inline-flex items-center gap-1">
+          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-white leading-tight inline-flex items-center gap-1">
             {profile?.display_name || profile?.username}
             <VerificationBadge user={profile} size="md" onClick={() => handleVerificationClick(getVerificationType(profile))} />
           </h1>
-          <p className="text-sm text-[#71767b] mt-0.5">@{profile?.username === 'zakariaelqannaa_0396c6cd' ? 'Lkwan_official' : profile?.username}</p>
+          <p className="text-sm text-steel mt-0.5">@{profile?.username === 'zakariaelqannaa_0396c6cd' ? 'Lkwan_official' : profile?.username}</p>
         </div>
 
         {profile?.bio && (
-          <p className="mt-3 text-sm text-[#e7e9ea] whitespace-pre-wrap leading-5">{profile.bio}</p>
+          <p className="mt-3 text-sm text-body whitespace-pre-wrap leading-[1.55]">{profile.bio}</p>
         )}
 
         {socialLinks.length > 0 && (
@@ -361,7 +362,7 @@ const Profile = ({ currentUser }) => {
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm text-[#71767b] hover:text-[#1d9bf0] max-w-fit"
+                className="inline-flex items-center gap-1.5 text-sm text-steel hover:text-accent max-w-fit"
               >
                 <ExternalLink size={14} />
                 <span className="hover:underline">{label}</span>
@@ -371,7 +372,7 @@ const Profile = ({ currentUser }) => {
         )}
 
         {profile?.created_at && (
-          <div className="mt-2 flex items-center gap-1.5 text-sm text-[#71767b]">
+          <div className="mt-2 flex items-center gap-1.5 text-sm text-steel">
             <Calendar size={14} />
             <span>
               Joined {new Date(profile.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
@@ -379,14 +380,14 @@ const Profile = ({ currentUser }) => {
           </div>
         )}
 
-        <div className="flex gap-4 mt-3 pb-3 border-b border-[#2f3336]">
+        <div className="flex gap-4 mt-3 pb-3 border-b border-white/[0.08]">
           <button type="button" className="flex items-center gap-1 text-sm hover:underline" onClick={() => handleOpenFollowModal('following')}>
-            <span className="font-bold text-[#e7e9ea]">{profile?.following_count || 0}</span>
-            <span className="text-[#71767b]">Following</span>
+            <span className="font-bold text-white tabular-nums">{profile?.following_count || 0}</span>
+            <span className="text-steel">Following</span>
           </button>
           <button type="button" className="flex items-center gap-1 text-sm hover:underline" onClick={() => handleOpenFollowModal('followers')}>
-            <span className="font-bold text-[#e7e9ea]">{profile?.followers_count || 0}</span>
-            <span className="text-[#71767b]">Followers</span>
+            <span className="font-bold text-white tabular-nums">{profile?.followers_count || 0}</span>
+            <span className="text-steel">Followers</span>
           </button>
         </div>
 
@@ -395,7 +396,7 @@ const Profile = ({ currentUser }) => {
             <button
               type="button"
               onClick={toggleFollow}
-              className={`font-bold py-1.5 px-4 rounded-full text-sm transition-colors ${isFollowing ? 'bg-transparent border border-[#2f3336] text-[#e7e9ea] hover:border-[#f91880] hover:text-[#f91880]' : 'bg-[#e7e9ea] text-black hover:bg-[#d6d9db]'}`}
+              className={`h-9 px-5 text-sm ${isFollowing ? 'apple-btn-following' : 'apple-btn-white'}`}
             >
               {isFollowing ? 'Following' : 'Follow'}
             </button>
@@ -404,7 +405,7 @@ const Profile = ({ currentUser }) => {
             <button
               type="button"
               onClick={() => setIsEditing(true)}
-              className="font-bold py-1.5 px-4 rounded-full text-sm border border-[#2f3336] text-[#e7e9ea] hover:bg-[#16181c] transition-colors"
+              className="apple-btn-glass h-9 px-5 text-sm"
             >
               Edit profile
             </button>
@@ -412,44 +413,32 @@ const Profile = ({ currentUser }) => {
         </div>
       </div>
 
-      <div className="flex border-b border-[#2f3336] sticky top-[53px] z-10 bg-black/90 backdrop-blur-sm">
-        {TABS.map(tab => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => setActiveTab(tab.key)}
-            className={`flex-1 h-[53px] text-sm font-medium relative transition-colors ${activeTab === tab.key ? 'text-[#e7e9ea]' : 'text-[#71767b] hover:bg-[#080808]'}`}
-          >
-            {tab.label}
-            {activeTab === tab.key && (
-              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-[#1d9bf0] rounded-full" />
-            )}
-          </button>
-        ))}
+      <div className="sticky top-[53px] z-10 bg-[#0E121B]/80 backdrop-blur-xl px-4 py-2.5 border-b border-white/[0.08] overflow-x-auto scrollbar-none">
+        <PillTabs tabs={TABS} value={activeTab} onChange={setActiveTab} className="w-full" ariaLabel="Profile tabs" />
       </div>
 
-      <div className="divide-y divide-[#2f3336]">
+      <div>
         {activeTab === 'likes' && likedPostsLoading ? (
-          <div className="flex items-center justify-center py-8 text-[#71767b]">
+          <div className="flex items-center justify-center py-8 text-steel">
             <Loader2 size={16} className="animate-spin" />
           </div>
         ) : loading && activeTab !== 'likes' ? (
-          <div className="px-4 py-2.5 border-b border-[#2f3336] animate-pulse">
+          <div className="px-4 py-2.5 border-b border-line animate-pulse">
             <div className="flex gap-3">
-              <div className="w-10 h-10 rounded-full bg-[#16181c] flex-shrink-0" />
+              <div className="w-10 h-10 rounded-full bg-surface flex-shrink-0" />
               <div className="flex-1 space-y-2">
                 <div className="flex items-center gap-2">
-                  <div className="h-4 w-24 bg-[#16181c] rounded" />
-                  <div className="h-3 w-16 bg-[#16181c] rounded" />
+                  <div className="h-4 w-24 bg-surface rounded" />
+                  <div className="h-3 w-16 bg-surface rounded" />
                 </div>
                 <div className="space-y-2">
-                  <div className="h-4 w-full bg-[#16181c] rounded" />
-                  <div className="h-4 w-3/4 bg-[#16181c] rounded" />
+                  <div className="h-4 w-full bg-surface rounded" />
+                  <div className="h-4 w-3/4 bg-surface rounded" />
                 </div>
                 <div className="flex gap-4 pt-1">
-                  <div className="h-4 w-10 bg-[#16181c] rounded" />
-                  <div className="h-4 w-10 bg-[#16181c] rounded" />
-                  <div className="h-4 w-10 bg-[#16181c] rounded" />
+                  <div className="h-4 w-10 bg-surface rounded" />
+                  <div className="h-4 w-10 bg-surface rounded" />
+                  <div className="h-4 w-10 bg-surface rounded" />
                 </div>
               </div>
             </div>
@@ -460,46 +449,46 @@ const Profile = ({ currentUser }) => {
             {activeTab !== 'likes' && posts.length > 0 && (
               <div ref={sentinelRef} className="flex items-center justify-center py-8 px-4">
                 {loadingMore ? (
-                  <div className="flex items-center gap-2 text-[#71767b]">
+                  <div className="flex items-center gap-2 text-steel">
                     <Loader2 size={14} className="animate-spin" />
                     <span className="text-xs">Loading...</span>
                   </div>
                 ) : !hasMore ? (
-                  <div className="w-8 h-px bg-[#2f3336]" />
+                  <div className="w-8 h-px bg-line" />
                 ) : null}
               </div>
             )}
           </>
         ) : (
           <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-            <p className="text-[#71767b] text-sm font-normal">
+            <p className="text-steel text-sm font-normal">
               {activeTab === 'likes' ? 'No liked posts yet.' :
-               activeTab === 'replies' ? 'No replies yet.' :
-               activeTab === 'media' ? 'No media posts yet.' :
-               'No posts yet.'}
+                activeTab === 'replies' ? 'No replies yet.' :
+                  activeTab === 'media' ? 'No media posts yet.' :
+                    'No posts yet.'}
             </p>
           </div>
         )}
       </div>
 
       {showFollowModal && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 animate-fade-in" onClick={() => setShowFollowModal(false)}>
-          <div className="bg-black border border-[#2f3336] rounded-2xl w-full max-w-sm max-h-[70vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b border-[#2f3336]">
-              <h3 className="font-bold text-[#e7e9ea]">{followModalType === 'followers' ? 'Followers' : 'Following'}</h3>
-              <button type="button" onClick={() => setShowFollowModal(false)} className="p-1.5 rounded-full hover:bg-[#16181c] transition text-[#71767b]">
-                <X size={18} />
+        <div className="fixed inset-0 bg-canvas/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in" onClick={() => setShowFollowModal(false)}>
+          <div className="glass rounded-2xl w-full max-w-sm max-h-[70vh] flex flex-col shadow-pop animate-modal-pop" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-4 border-b border-white/[0.08]">
+              <h3 className="font-display font-bold tracking-[-0.02em] text-white">{followModalType === 'followers' ? 'Followers' : 'Following'}</h3>
+              <button type="button" onClick={() => setShowFollowModal(false)} aria-label="Close" className="apple-icon-btn w-8 h-8">
+                <X size={16} />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto">
               {followListLoading ? (
-                <div className="p-6 text-center text-[#71767b] text-sm">Loading...</div>
+                <div className="p-6 text-center text-steel text-sm">Loading...</div>
               ) : followList.length === 0 ? (
-                <div className="p-8 text-center text-[#71767b] text-sm">No {followModalType} yet.</div>
+                <div className="p-8 text-center text-steel text-sm">No {followModalType} yet.</div>
               ) : (
-                <div className="divide-y divide-[#2f3336]">
+                <div className="divide-y divide-line">
                   {followList.map(user => (
-                    <div key={user.id} className="flex items-center justify-between gap-2 px-4 py-3 hover:bg-[#080808] transition">
+                    <div key={user.id} className="flex items-center justify-between gap-2 px-4 py-3 hover:bg-navy transition">
                       <button
                         type="button"
                         onClick={() => {
@@ -508,7 +497,7 @@ const Profile = ({ currentUser }) => {
                         }}
                         className="flex items-center gap-3 flex-1 min-w-0 text-left"
                       >
-                        <div className="w-10 h-10 rounded-full bg-[#2f3336] overflow-hidden shrink-0 flex items-center justify-center text-sm font-bold text-[#71767b]">
+                        <div className="w-10 h-10 rounded-full bg-line overflow-hidden shrink-0 flex items-center justify-center text-sm font-bold text-steel">
                           {user.avatar_url ? (
                             <img src={user.avatar_url} className="w-full h-full object-cover" alt={user.username} />
                           ) : (
@@ -516,15 +505,15 @@ const Profile = ({ currentUser }) => {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-bold text-sm text-[#e7e9ea] truncate inline-flex items-center gap-1">{user.display_name || user.username}<VerificationBadge user={user} size="sm" /></p>
-                          <p className="text-xs text-[#71767b] truncate">@{user.username}</p>
+                          <p className="font-bold text-sm text-body truncate inline-flex items-center gap-1">{user.display_name || user.username}<VerificationBadge user={user} size="sm" /></p>
+                          <p className="text-xs text-steel truncate">@{user.username}</p>
                         </div>
                       </button>
                       {followModalType === 'following' && (
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); handleUnfollow(user.id); }}
-                          className="shrink-0 px-3 py-1 rounded-full text-xs font-medium border border-[#2f3336] text-[#e7e9ea] hover:border-[#f91880] hover:text-[#f91880] transition-colors"
+                          className="apple-btn-following shrink-0 h-7 px-3.5 text-xs"
                         >
                           Unfollow
                         </button>
@@ -539,26 +528,32 @@ const Profile = ({ currentUser }) => {
       )}
 
       {showVerificationInfo && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 animate-fade-in" onClick={() => setShowVerificationInfo(false)}>
-          <div className="bg-black border border-[#2f3336] rounded-2xl w-full max-w-xs" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#2f3336]">
-              <h3 className="font-bold text-sm text-[#e7e9ea]">Verification</h3>
-              <button type="button" onClick={() => setShowVerificationInfo(false)} className="p-1 rounded-full hover:bg-[#16181c] transition text-[#71767b]">
-                <X size={16} />
-              </button>
+        <div className="fixed inset-0 bg-canvas/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in" onClick={() => setShowVerificationInfo(false)}>
+          <div className="glass rounded-2xl w-full max-w-xs shadow-pop animate-modal-pop" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2">
+                {verificationInfoType === 'artist' ? (
+                  <svg className="w-5 h-5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                ) : (
+                  <svg className="w-5 h-5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                )}
+                <h3 className="font-bold text-sm text-body">
+                  {verificationInfoType === 'artist' ? 'Artist Badge' : 'Verified Badge'}
+                </h3>
+              </div>
             </div>
-            <div className="px-4 py-5">
-              <p className="text-sm text-[#e7e9ea] leading-relaxed">
-                {verificationInfoType === 'artist'
-                  ? 'Post original art — paintings, music, graphic design, or video edits — at least 5 times per week.'
-                  : 'Post at least 2 posts per day.'}
-              </p>
+            <div className="px-4 py-5 text-sm text-steel leading-relaxed">
+              {verificationInfoType === 'artist' ? (
+                <span>Share original art — paintings, music, design, edits — at least <strong className="font-bold text-body">5</strong> times a week to earn this badge.</span>
+              ) : (
+                <span>Post at least <strong className="font-bold text-body">2</strong> times a day with meaningful content to earn this badge.</span>
+              )}
             </div>
             <div className="px-4 pb-4">
               <button
                 type="button"
                 onClick={() => setShowVerificationInfo(false)}
-                className="w-full py-2 rounded-full bg-[#e7e9ea] text-black text-sm font-bold hover:bg-[#d6d9db] transition-colors"
+                className="apple-btn-white w-full h-9 text-sm"
               >
                 Got it
               </button>

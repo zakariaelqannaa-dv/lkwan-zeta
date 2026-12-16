@@ -11,12 +11,15 @@ import VideoPreview from './VideoPreview';
 import MentionInput from './MentionInput';
 import VerificationBadge from './VerificationBadge';
 import { getIsAdmin } from '../lib/admin';
+import { insertPost } from '../lib/postInsert';
+import { normalizeMediaAspectRatio, mediaAspectRatioStyle } from '../utils/aspectRatio';
 
 const PostCard = ({ post, currentUser }) => {
   const navigate = useNavigate();
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [pop, setPop] = useState(false);
+  const [repostPop, setRepostPop] = useState(false);
   const [commentCount, setCommentCount] = useState(0);
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState([]);
@@ -217,7 +220,7 @@ const PostCard = ({ post, currentUser }) => {
 
       const { error } = await supabase.from('posts').delete().eq('id', post.id);
       if (error) throw error;
-      
+
       window.location.href = '/';
     } catch (err) {
       console.error("Delete error:", err);
@@ -229,7 +232,7 @@ const PostCard = ({ post, currentUser }) => {
   const handleDeleteComment = async (commentId, commentUserId) => {
     if (commentUserId !== currentUser?.id) return;
     if (!window.confirm('Delete this comment?')) return;
-    
+
     const { error } = await supabase.from('comments').delete().eq('id', commentId);
     if (!error) {
       setComments(prev => prev.filter(c => c.id !== commentId));
@@ -261,13 +264,14 @@ const PostCard = ({ post, currentUser }) => {
       setReposted(false);
     } else {
       // Create repost with copied content
-      const { data: newPost, error: repostError } = await supabase.from('posts').insert({
+      const { data: newPost, error: repostError } = await insertPost({
         user_id: currentUser.id,
         content: `${repostPrefix}:\n\n${post.content}`,
         image_urls: post.image_urls || [],
         video_url: post.video_url || null,
+        media_aspect_ratio: normalizeMediaAspectRatio(post.media_aspect_ratio) === 'auto' ? null : post.media_aspect_ratio,
         category: post.category
-      }).select().single();
+      });
 
       if (!repostError && newPost && post.user_id !== currentUser.id) {
         await supabase.from('notifications').insert({
@@ -279,6 +283,8 @@ const PostCard = ({ post, currentUser }) => {
       }
 
       setReposted(true);
+      setRepostPop(true);
+      setTimeout(() => setRepostPop(false), 400);
     }
   };
 
@@ -309,7 +315,7 @@ const PostCard = ({ post, currentUser }) => {
         const username = part.slice(1);
         const linkUser = username === 'Lkwan_official' ? 'zakariaelqannaa_0396c6cd' : username;
         return (
-          <Link key={i} to={`/u/${linkUser}`} className="text-amber-500 font-black hover:bg-amber-500/10 px-0.5 rounded-md transition-colors">
+          <Link key={i} to={`/u/${linkUser}`} className="text-accentbright font-semibold hover:bg-accent/10 px-0.5 rounded-md transition-colors">
             {part}
           </Link>
         );
@@ -321,11 +327,13 @@ const PostCard = ({ post, currentUser }) => {
   const renderMedia = () => {
     const images = post.image_urls || (post.image_url ? [post.image_url] : []);
     if (!post.video_url && images.length === 0) return null;
+    const mediaRatio = normalizeMediaAspectRatio(post.media_aspect_ratio);
+    const hasFixedRatio = mediaRatio !== 'auto';
 
     return (
-      <div className="mb-3 rounded-lg overflow-hidden relative">
+      <div className={post.video_url ? 'mb-3' : 'mb-3 rounded-xl overflow-hidden border border-white/[0.06] relative'}>
         {post.video_url && (
-          <VideoPreview file={post.video_url} maxHeightClass="max-h-[400px] sm:max-h-[600px]" />
+          <VideoPreview file={post.video_url} aspectRatio={mediaRatio} maxHeightClass="max-h-[400px] sm:max-h-[600px]" />
         )}
 
         {!post.video_url && images.length > 0 && (
@@ -333,7 +341,20 @@ const PostCard = ({ post, currentUser }) => {
             <div className="flex overflow-x-hidden" ref={scrollContainerRef}>
               {images.map((url, i) => (
                 <div key={i} className="w-full flex-shrink-0">
-                  <img src={url} alt={`Post image ${i+1}`} className="w-full h-auto object-cover max-h-[400px] sm:max-h-[600px]" />
+                  {hasFixedRatio ? (
+                    <div
+                      className="relative mx-auto overflow-hidden"
+                      style={mediaAspectRatioStyle(mediaRatio)}
+                    >
+                      <img
+                        src={url}
+                        alt={`Post image ${i + 1}`}
+                        className="absolute inset-0 w-full h-full block object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <img src={url} alt={`Post image ${i + 1}`} className="w-full h-auto object-cover max-h-[400px] sm:max-h-[600px]" />
+                  )}
                 </div>
               ))}
             </div>
@@ -341,18 +362,22 @@ const PostCard = ({ post, currentUser }) => {
             {images.length > 1 && (
               <>
                 <button
+                  type="button"
                   onClick={() => setCurrentImageIndex(prev => Math.max(0, prev - 1))}
-                  className={`absolute left-2 top-1/2 -translate-y-1/2 bg-black/60 text-white p-1 rounded-full hover:bg-black/80 transition-colors ${currentImageIndex === 0 ? 'opacity-30 cursor-not-allowed' : ''}`}
+                  aria-label="Previous image"
+                  className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/65 backdrop-blur-md border border-white/20 text-white rounded-full flex items-center justify-center hover:bg-black/85 active:scale-90 transition-all duration-150 ease-apple ${currentImageIndex === 0 ? 'opacity-30 cursor-not-allowed' : ''}`}
                   disabled={currentImageIndex === 0}
                 >
-                  <ChevronLeft size={14} />
+                  <ChevronLeft size={15} />
                 </button>
                 <button
+                  type="button"
                   onClick={() => setCurrentImageIndex(prev => Math.min(images.length - 1, prev + 1))}
-                  className={`absolute right-2 top-1/2 -translate-y-1/2 bg-black/60 text-white p-1 rounded-full hover:bg-black/80 transition-colors ${currentImageIndex === images.length - 1 ? 'opacity-30 cursor-not-allowed' : ''}`}
+                  aria-label="Next image"
+                  className={`absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/65 backdrop-blur-md border border-white/20 text-white rounded-full flex items-center justify-center hover:bg-black/85 active:scale-90 transition-all duration-150 ease-apple ${currentImageIndex === images.length - 1 ? 'opacity-30 cursor-not-allowed' : ''}`}
                   disabled={currentImageIndex === images.length - 1}
                 >
-                  <ChevronRight size={14} />
+                  <ChevronRight size={15} />
                 </button>
 
                 <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5">
@@ -372,17 +397,17 @@ const PostCard = ({ post, currentUser }) => {
   const hashtags = extractHashtags(post.content || '');
 
   return (
-    <article className="px-3 sm:px-4 py-2.5 border-b border-[#2f3336] hover:bg-[#080808] transition-colors duration-150 relative group/card bg-black">
+    <article className="mx-0 sm:mx-4 mt-0 sm:mt-3 rounded-none sm:rounded-2xl bg-surface/90 hover:bg-raised border-y sm:border border-white/[0.07] hover:border-white/[0.12] shadow-none sm:shadow-card p-4 transition-all duration-200 ease-expo relative group/card">
       {/* Repost label */}
       {post.content?.startsWith('↻ Reposted from') && (
-        <div className="text-xs text-[#71767b] font-medium flex items-center gap-2 mb-1 ml-12">
+        <div className="text-xs text-steel font-medium flex items-center gap-2 mb-1 ml-12">
           <Repeat size={14} /> Reposted
         </div>
       )}
 
       <div className="flex gap-3 relative z-10">
         <Link to={`/u/${profile.username}`} className="flex-shrink-0">
-          <div className="w-8 h-8 rounded-full bg-[#2f3336] overflow-hidden flex items-center justify-center font-bold text-[#71767b] text-xs">
+          <div className="w-10 h-10 rounded-full bg-elevated overflow-hidden flex items-center justify-center font-bold text-steel text-sm shrink-0 ring-2 ring-accentbright/30">
             {profile.avatar_url ? (
               <img src={profile.avatar_url} alt={profile.username} className="w-full h-full object-cover" />
             ) : (
@@ -391,63 +416,63 @@ const PostCard = ({ post, currentUser }) => {
           </div>
         </Link>
 
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1 text-[13px] mb-0">
-              <Link to={`/u/${profile.username}`} className="font-bold text-[#e7e9ea] hover:underline truncate max-w-[120px] sm:max-w-[200px] inline-flex items-center gap-1">{profile.display_name || profile.username || 'Unknown'}</Link>
-              <VerificationBadge user={profile} size="sm" />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1 text-[13px] mb-0">
+            <Link to={`/u/${profile.username}`} className="font-display font-bold tracking-[-0.02em] text-white hover:underline truncate max-w-[150px] sm:max-w-[220px] inline-flex items-center gap-1">{profile.display_name || profile.username || 'Unknown'}</Link>
+            <VerificationBadge user={profile} size="sm" />
 
-              {/* Post actions - author or admin */}
-              {(isAuthor || isAdmin) && (
-                <div className="flex items-center gap-1 ml-auto opacity-0 group-hover/card:opacity-100 transition-opacity duration-150 shrink-0">
-                  {isAuthor && (
-                    <button
-                      type="button"
-                      onClick={handleEdit}
-                      className="p-1 text-[#71767b] hover:text-[#1d9bf0] rounded transition-colors"
-                      title="Edit"
-                    >
-                      <Edit size={14} />
-                    </button>
-                  )}
+            {/* Post actions - author or admin */}
+            {(isAuthor || isAdmin) && (
+              <div className="flex items-center gap-1 ml-auto opacity-0 group-hover/card:opacity-100 transition-opacity duration-150 shrink-0">
+                {isAuthor && (
                   <button
                     type="button"
-                    onClick={handleDelete}
-                    disabled={deleting}
-                    className="p-1 text-[#71767b] hover:text-red-500 rounded transition-colors"
-                    title={isAdmin && !isAuthor ? 'Delete (Admin)' : 'Delete'}
+                    onClick={handleEdit}
+                    className="p-1 text-steel hover:text-accent rounded transition-colors"
+                    title="Edit"
                   >
-                    <Trash2 size={14} />
+                    <Edit size={14} />
                   </button>
-                  {isAdmin && !isAuthor && (
-                    <span className="text-[#f91880] text-[11px] font-medium flex items-center gap-0.5" title="Moderator">
-                      <ShieldAlert size={12} />
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
+                )}
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="p-1 text-steel hover:text-red-500 rounded transition-colors"
+                  title={isAdmin && !isAuthor ? 'Delete (Admin)' : 'Delete'}
+                >
+                  <Trash2 size={14} />
+                </button>
+                {isAdmin && !isAuthor && (
+                  <span className="text-danger text-[11px] font-medium flex items-center gap-0.5" title="Moderator">
+                    <ShieldAlert size={12} />
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
 
-            <div className="flex items-center gap-1 text-[11px] text-[#71767b] leading-tight">
-              <span className="truncate min-w-0 flex-1">@{profile.username}</span>
-              <span className="whitespace-nowrap ml-auto">{new Date(post.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-              {post.is_edited && <span>(edited)</span>}
+          <div className="flex items-center gap-1 text-[11px] text-steel leading-tight">
+            <span className="truncate min-w-0 flex-1">@{profile.username}</span>
+            <span className="whitespace-nowrap ml-auto tabular-nums">{new Date(post.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+            {post.is_edited && <span>(edited)</span>}
 
-            </div>
+          </div>
 
-          <div className="text-[15px] leading-5 font-normal text-[#e7e9ea] mb-3 break-words overflow-wrap-anywhere whitespace-pre-wrap">
+          <div className="text-[15px] leading-[1.55] font-normal text-body mb-3 break-words overflow-wrap-anywhere whitespace-pre-wrap">
             <ReactMarkdown
               rehypePlugins={[rehypeSanitize]}
               components={{
-                a: ({node, ...props}) => {
+                a: ({ node, ...props }) => {
                   const isMention = props.children?.toString().startsWith('@');
                   if (isMention) {
-                    return <Link to={props.href} className="text-amber-500 font-black hover:bg-amber-500/10 px-1 rounded-md transition-colors break-all">{props.children}</Link>;
+                    return <Link to={props.href} className="text-accentbright font-semibold hover:bg-accent/10 px-1 rounded-md transition-colors break-all">{props.children}</Link>;
                   }
-                  return <a {...props} className="text-amber-500 hover:underline inline-flex items-center gap-0.5 break-all" target="_blank" rel="noopener noreferrer" />;
+                  return <a {...props} className="text-accentbright hover:underline inline-flex items-center gap-0.5 break-all" target="_blank" rel="noopener noreferrer" />;
                 },
-                img: ({...props}) => <img {...props} className="max-w-full h-auto rounded-xl" />,
-                pre: ({...props}) => <pre {...props} className="overflow-x-auto text-xs sm:text-sm" />,
-                code: ({...props}) => <code {...props} className="break-all" />
+                img: ({ ...props }) => <img {...props} className="max-w-full h-auto rounded-xl" />,
+                pre: ({ ...props }) => <pre {...props} className="overflow-x-auto text-xs sm:text-sm" />,
+                code: ({ ...props }) => <code {...props} className="break-all" />
               }}
             >
               {renderContent(post.content)}
@@ -462,7 +487,7 @@ const PostCard = ({ post, currentUser }) => {
                 <Link
                   key={tag}
                   to={`/explore?search=${encodeURIComponent(tag)}`}
-                  className="text-xs text-[#71767b] bg-[#16181c] hover:bg-[#1d1f23] rounded-full px-2.5 py-0.5 transition-colors"
+                  className="text-xs text-steel bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.09] hover:text-white rounded-full px-2.5 py-0.5 transition-all duration-150 ease-expo active:scale-[0.96]"
                 >
                   {tag}
                 </Link>
@@ -479,11 +504,10 @@ const PostCard = ({ post, currentUser }) => {
             <button
               type="button"
               onClick={() => setShowComments(!showComments)}
-              className={`flex items-center gap-1 p-1.5 -ml-1.5 rounded-full transition-colors duration-150 ${
-                showComments
-                  ? 'text-[#1d9bf0] bg-[#1d9bf0]/10'
-                  : 'text-[#71767b] hover:text-[#1d9bf0] hover:bg-[#1d9bf0]/10'
-              }`}
+              className={`flex items-center justify-center gap-1.5 px-2.5 py-1.5 -ml-1 min-h-[40px] min-w-[40px] rounded-full transition-all duration-150 ease-expo active:scale-90 ${showComments
+                ? 'text-accent bg-accent/10'
+                : 'text-steel hover:text-accent hover:bg-accent/10'
+                }`}
             >
               <MessageCircle size={15} strokeWidth={1.5} />
               <span className="text-[11px] tabular-nums">{commentCount > 0 ? commentCount : ''}</span>
@@ -492,36 +516,33 @@ const PostCard = ({ post, currentUser }) => {
             <button
               type="button"
               onClick={handleRepost}
-              className={`flex items-center gap-1 p-1.5 rounded-full transition-colors duration-150 ${
-                reposted
-                  ? 'text-[#00ba7c] bg-[#00ba7c]/10'
-                  : 'text-[#71767b] hover:text-[#00ba7c] hover:bg-[#00ba7c]/10'
-              }`}
+              className={`flex items-center justify-center gap-1.5 px-2.5 py-1.5 min-h-[40px] min-w-[40px] rounded-full transition-all duration-150 ease-expo active:scale-90 ${reposted
+                ? 'text-good bg-good/10'
+                : 'text-steel hover:text-good hover:bg-good/10'
+                }`}
             >
-              <Repeat size={15} strokeWidth={1.5} />
+              <Repeat size={15} strokeWidth={1.5} className={repostPop ? 'animate-repost-pulse' : ''} />
             </button>
 
             <button
               type="button"
               onClick={handleLike}
-              className={`flex items-center gap-1 p-1.5 rounded-full transition-colors duration-150 ${
-                liked
-                  ? 'text-[#f91880] bg-[#f91880]/10'
-                  : 'text-[#71767b] hover:text-[#f91880] hover:bg-[#f91880]/10'
-              }`}
+              className={`flex items-center justify-center gap-1.5 px-2.5 py-1.5 min-h-[40px] min-w-[40px] rounded-full transition-all duration-150 ease-expo active:scale-90 ${liked
+                ? 'text-danger bg-danger/10'
+                : 'text-steel hover:text-danger hover:bg-danger/10'
+                }`}
             >
-              <Heart size={15} strokeWidth={liked ? 2 : 1.5} fill={liked ? 'currentColor' : 'none'} />
+              <Heart size={15} strokeWidth={liked ? 2 : 1.5} fill={liked ? 'currentColor' : 'none'} className={pop ? 'animate-heart-pop' : ''} />
               <span className="text-[11px] tabular-nums">{likeCount > 0 ? likeCount : ''}</span>
             </button>
 
             <button
               type="button"
               onClick={() => toggleBookmark(post.id)}
-              className={`flex items-center gap-1 p-1.5 rounded-full transition-colors duration-150 ${
-                isBookmarked(post.id)
-                  ? 'text-[#1d9bf0] bg-[#1d9bf0]/10'
-                  : 'text-[#71767b] hover:text-[#1d9bf0] hover:bg-[#1d9bf0]/10'
-              }`}
+              className={`flex items-center justify-center gap-1.5 px-2.5 py-1.5 min-h-[40px] min-w-[40px] rounded-full transition-all duration-150 ease-expo active:scale-90 ${isBookmarked(post.id)
+                ? 'text-accent bg-accent/10'
+                : 'text-steel hover:text-accent hover:bg-accent/10'
+                }`}
             >
               <Bookmark size={15} strokeWidth={isBookmarked(post.id) ? 2 : 1.5} fill={isBookmarked(post.id) ? 'currentColor' : 'none'} />
             </button>
@@ -529,14 +550,14 @@ const PostCard = ({ post, currentUser }) => {
             <button
               type="button"
               onClick={handleShare}
-              className="flex items-center gap-1 p-1.5 rounded-full text-[#71767b] hover:text-[#1d9bf0] hover:bg-[#1d9bf0]/10 transition-colors duration-150"
+              className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 min-h-[40px] min-w-[40px] rounded-full text-steel hover:text-accentbright hover:bg-accent/10 transition-all duration-150 ease-expo active:scale-90"
             >
               <Share size={15} strokeWidth={1.5} />
             </button>
           </div>
 
           {showComments && (
-            <div className="mt-4 pt-4 border-t border-[#2f3336] animate-slide-in">
+            <div className="mt-4 pt-4 border-t border-white/[0.08] animate-slide-in">
               {currentUser && (
                 <form onSubmit={handleComment} className="flex gap-3 mb-4">
                   <MentionInput
@@ -544,15 +565,16 @@ const PostCard = ({ post, currentUser }) => {
                     value={newComment}
                     onChange={(e) => setNewComment(e.target.value)}
                     placeholder="Post your reply"
-                    className="flex-1 px-3 py-2 bg-transparent border border-[#2f3336] rounded-lg text-[15px] font-normal text-[#e7e9ea] placeholder-[#71767b] focus:border-[#1d9bf0] outline-none transition-colors duration-150"
+                    className="flex-1 px-4 py-2 bg-white/[0.04] border border-white/[0.08] rounded-full text-[15px] font-normal text-body placeholder-steel focus:border-accentbright/60 outline-none transition-all duration-150 ease-expo"
                     style={{ fontSize: '16px' }}
                   />
                   <button
                     type="submit"
                     disabled={loadingComment || !newComment.trim()}
-                    className="px-4 py-1.5 bg-[#1d9bf0] text-white rounded-lg text-sm font-medium disabled:opacity-30 transition-opacity"
+                    aria-label="Send reply"
+                    className="apple-btn-blue h-10 px-4 text-sm"
                   >
-                    <Send size={16} strokeWidth={2} />
+                    <Send size={15} strokeWidth={2} />
                   </button>
                 </form>
               )}
@@ -561,32 +583,32 @@ const PostCard = ({ post, currentUser }) => {
                 {comments.map(comment => (
                   <div key={comment.id} className="flex gap-3 group/comment animate-slide-in">
                     <Link to={`/u/${comment.profiles?.username}`} className="flex-shrink-0">
-                      <div className="w-8 h-8 rounded-full bg-[#2f3336] flex items-center justify-center text-xs font-bold text-[#71767b] overflow-hidden shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-line flex items-center justify-center text-xs font-bold text-steel overflow-hidden shrink-0">
                         {comment.profiles?.avatar_url ? <img src={comment.profiles.avatar_url} className="w-full h-full object-cover" alt={comment?.profiles?.username || 'Avatar'} /> : comment.profiles?.username?.charAt(0).toUpperCase() || '?'}
                       </div>
                     </Link>
                     <div className="flex-1">
                       <div className="flex items-center gap-1 mb-0.5">
-                        <Link to={`/u/${comment.profiles?.username}`} className="font-bold text-sm text-[#e7e9ea] hover:underline">{comment.profiles?.display_name || comment.profiles?.username}</Link>
+                        <Link to={`/u/${comment.profiles?.username}`} className="font-bold text-sm text-body hover:underline">{comment.profiles?.display_name || comment.profiles?.username}</Link>
                         <VerificationBadge user={comment.profiles} size="sm" />
-                        <span className="text-[13px] text-[#71767b]">{new Date(comment.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                        <span className="text-[13px] text-steel">{new Date(comment.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                         {currentUser?.id === comment.user_id && (
                           <button
                             onClick={() => handleDeleteComment(comment.id, comment.user_id)}
-                            className="ml-auto p-1 text-[#71767b] hover:text-red-500 rounded transition-opacity opacity-0 group-hover/comment:opacity-100"
+                            className="ml-auto p-1 text-steel hover:text-red-500 rounded transition-opacity opacity-0 group-hover/comment:opacity-100"
                             title="Delete comment"
                           >
                             <Trash2 size={12} />
                           </button>
                         )}
                       </div>
-                      <p className="text-[15px] text-[#e7e9ea] font-normal leading-relaxed">{renderCommentText(comment.content)}</p>
+                      <p className="text-[15px] text-body font-normal leading-relaxed">{renderCommentText(comment.content)}</p>
                     </div>
                   </div>
                 ))}
                 {comments.length === 0 && (
                   <div className="text-center py-6">
-                    <p className="text-sm text-[#71767b] font-normal">No comments yet.</p>
+                    <p className="text-sm text-steel font-normal">No comments yet.</p>
                   </div>
                 )}
               </div>
@@ -596,7 +618,7 @@ const PostCard = ({ post, currentUser }) => {
       </div>
 
       {showToast && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-[#1d9bf0] text-white px-4 py-2 rounded-lg text-sm font-medium animate-fade-in z-50">
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-accent-grad text-white shadow-glow px-4 py-2 rounded-full text-sm font-semibold animate-fade-in z-50">
           Link copied
         </div>
       )}

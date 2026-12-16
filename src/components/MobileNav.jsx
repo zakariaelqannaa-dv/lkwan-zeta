@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, Search, Heart, MessageCircle, Plus, LogOut, X } from 'lucide-react';
+import { Home, Search, Heart, MessageCircle, User, LogOut, X } from 'lucide-react';
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../supabaseClient';
 import { playNotificationSound } from '../lib/notificationSound';
@@ -53,44 +53,32 @@ const MobileNav = ({ user }) => {
 
   const navItems = [
     { path: '/', icon: Home, label: 'Home', exact: true },
-    { path: '/explore', icon: Search, label: 'Search' },
-    { path: '/compose', icon: Plus, label: 'Create', special: true },
+    { path: '/explore', icon: Search, label: 'Explore' },
     { path: '/notifications', icon: Heart, label: 'Notifications', badge: unreadNotifications },
     { path: '/messages', icon: MessageCircle, label: 'Messages', badge: unreadMessages },
+    { path: '/u/me', icon: User, label: 'Profile' },
   ];
 
   return (
     <>
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-[100] bg-black border-t border-[#2f3336]" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
-        <div className="flex justify-around items-center h-14 max-w-lg mx-auto px-2">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-black/85 backdrop-blur-md border-t border-[#2F3336] pb-[env(safe-area-inset-bottom)]" aria-label="Mobile navigation">
+        <div className="flex items-center justify-around w-full h-16 max-w-lg mx-auto px-2">
           {navItems.map((item) => {
             const isActive = item.exact
               ? location.pathname === item.path
               : location.pathname.startsWith(item.path);
             const Icon = item.icon;
 
-            if (item.special) {
-              return (
-                <div key={item.label} className="relative -top-3.5">
-                  <Link
-                    to="/compose"
-                    className="w-11 h-11 bg-[#1d9bf0] text-white rounded-full flex items-center justify-center active:scale-90 transition-transform shadow-lg shadow-[#1d9bf0]/20"
-                  >
-                    <Plus size={22} strokeWidth={3} />
-                  </Link>
-                </div>
-              );
-            }
-
             return (
               <Link
                 key={item.label}
                 to={item.path}
-                className={`relative flex flex-col items-center justify-center w-14 h-full transition-all duration-150 active:scale-90 ${isActive ? 'text-[#1d9bf0]' : 'text-[#71767b]'}`}
+                aria-label={item.label}
+                className={`relative flex flex-col items-center justify-center min-w-[48px] min-h-[48px] rounded-full transition-all duration-200 ease-expo active:scale-90 ${isActive ? 'bg-white/[0.10] text-white' : 'text-[#71767B] hover:text-white'}`}
               >
-                <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
+                <Icon size={22} strokeWidth={isActive ? 2.5 : 2} fill={isActive ? 'currentColor' : 'none'} />
                 {item.badge > 0 && (
-                  <span className="absolute top-0.5 right-1.5 min-w-[16px] h-4 px-1 bg-[#1d9bf0] text-white text-[9px] flex items-center justify-center rounded-full font-bold">
+                  <span className="absolute top-0.5 right-1 min-w-[16px] h-4 px-1 bg-[#1D9BF0] text-white text-[9px] flex items-center justify-center rounded-full font-bold tabular-nums">
                     {item.badge > 99 ? '99+' : item.badge}
                   </span>
                 )}
@@ -102,19 +90,19 @@ const MobileNav = ({ user }) => {
 
       {showSettings && (
         <div
-          className="fixed inset-0 bg-black/60 z-[110] flex items-end sm:items-center justify-center"
+          className="fixed inset-0 bg-canvas/60 backdrop-blur-sm z-[110] flex items-end sm:items-center justify-center"
           onClick={() => setShowSettings(false)}
         >
           <div
-            className="bg-black border border-[#2f3336] rounded-t-xl sm:rounded-xl w-full max-w-md mb-14 sm:mb-0"
+            className="glass rounded-t-2xl sm:rounded-2xl w-full max-w-md mb-14 sm:mb-0 shadow-pop animate-modal-pop"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between p-4 border-b border-[#2f3336]">
-              <h3 className="font-bold text-[#e7e9ea]">Settings</h3>
+            <div className="flex items-center justify-between p-4 border-b border-line">
+              <h3 className="font-bold text-body">Settings</h3>
               <button
                 type="button"
                 onClick={() => setShowSettings(false)}
-                className="p-1.5 rounded-full hover:bg-[#16181c] transition-colors text-[#71767b]"
+                className="p-1.5 rounded-full hover:bg-surface transition-colors text-steel"
               >
                 <X size={20} />
               </button>
@@ -124,7 +112,7 @@ const MobileNav = ({ user }) => {
               <button
                 type="button"
                 onClick={handleDisconnect}
-                className="w-full flex items-center justify-center gap-2 p-3 text-[#e7e9ea] rounded-xl font-medium hover:bg-[#16181c] transition-colors border border-[#2f3336]"
+                className="w-full flex items-center justify-center gap-2 p-3 text-body rounded-xl font-medium hover:bg-surface transition-colors border border-line"
               >
                 <LogOut size={18} />
                 Disconnect

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { X, RefreshCw, AlertTriangle, Music } from 'lucide-react';
+import { isFixedMediaAspectRatio, mediaAspectRatioStyle } from '../utils/aspectRatio';
 
 const STATUS = { LOADING: 'loading', READY: 'ready', ERROR: 'error' };
 
@@ -16,7 +17,7 @@ function isAudioSrc(file) {
   return false;
 }
 
-const VideoPreview = ({ file, onRemove, uploadProgress = 0, maxHeightClass = 'max-h-[70vh]' }) => {
+const VideoPreview = ({ file, onRemove, uploadProgress = 0, maxHeightClass = 'max-h-[70vh]', aspectRatio = 'auto' }) => {
   const [status, setStatus] = useState(STATUS.READY);
   const [objectUrl, setObjectUrl] = useState(null);
   const mediaRef = useRef(null);
@@ -96,22 +97,22 @@ const VideoPreview = ({ file, onRemove, uploadProgress = 0, maxHeightClass = 'ma
 
   const isUploading = uploadProgress > 0 && uploadProgress < 100;
 
-  const containerClasses = 'mt-2 relative rounded-lg overflow-hidden border border-[#2f3336] bg-black';
+  const containerClasses = 'mt-2 relative rounded-xl overflow-hidden border border-white/[0.06] bg-surface';
 
   if (status === STATUS.ERROR) {
     return (
       <div className={containerClasses}>
         <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
-          <div className="w-12 h-12 rounded-full bg-[#f91880]/10 flex items-center justify-center mb-3">
-            <AlertTriangle size={20} className="text-[#f91880]" />
+          <div className="w-12 h-12 rounded-full bg-danger/10 flex items-center justify-center mb-3">
+            <AlertTriangle size={20} className="text-danger" />
           </div>
-          <p className="text-sm text-[#e7e9ea] font-medium mb-1">{isAudio ? 'Audio format not supported' : 'Video format not supported'}</p>
-          <p className="text-xs text-[#71767b] mb-4 max-w-[260px]">Your device may not support this format. Try using MP3 or MP4 (H.264). MOV files are converted to MP4 automatically when you post.</p>
+          <p className="text-sm text-body font-medium mb-1">{isAudio ? 'Audio format not supported' : 'Video format not supported'}</p>
+          <p className="text-xs text-steel mb-4 max-w-[260px]">Your device may not support this format. Try using MP3 or MP4 (H.264). MOV files are converted to MP4 automatically when you post.</p>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleRetry}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1d9bf0] text-white text-xs font-medium rounded-full hover:bg-[#1a8cd8] transition-colors"
+              className="apple-btn-blue h-8 px-3.5 text-xs"
             >
               <RefreshCw size={12} />
               Try Again
@@ -120,7 +121,7 @@ const VideoPreview = ({ file, onRemove, uploadProgress = 0, maxHeightClass = 'ma
               <button
                 type="button"
                 onClick={onRemove}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2f3336] text-[#e7e9ea] text-xs font-medium rounded-full hover:bg-[#3a3f44] transition-colors"
+                className="apple-btn-glass h-8 px-3.5 text-xs"
               >
                 <X size={12} />
                 Remove
@@ -137,14 +138,14 @@ const VideoPreview = ({ file, onRemove, uploadProgress = 0, maxHeightClass = 'ma
       <div className={containerClasses}>
         <div className="relative">
           {status === STATUS.LOADING && !isUploading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/60 z-10">
-              <div className="w-6 h-6 border-2 border-[#1d9bf0] border-t-transparent rounded-full animate-spin" />
+            <div className="absolute inset-0 flex items-center justify-center bg-canvas/60 z-10">
+              <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
             </div>
           )}
 
           <div className="flex items-center gap-3 px-4 py-3">
-            <div className="w-10 h-10 rounded-full bg-[#1d9bf0]/10 flex items-center justify-center shrink-0">
-              <Music size={18} className="text-[#1d9bf0]" />
+            <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
+              <Music size={18} className="text-accent" />
             </div>
             <div className="flex-1 min-w-0">
               <audio
@@ -158,8 +159,8 @@ const VideoPreview = ({ file, onRemove, uploadProgress = 0, maxHeightClass = 'ma
                 style={{ height: '40px' }}
               />
               {isUploading && (
-                <div className="mt-1.5 h-1 bg-[#2f3336] rounded-full overflow-hidden">
-                  <div className="h-full bg-[#1d9bf0] transition-all duration-200 rounded-full" style={{ width: `${uploadProgress}%` }} />
+                <div className="mt-1.5 h-1 bg-line rounded-full overflow-hidden">
+                  <div className="h-full bg-accent transition-all duration-200 rounded-full" style={{ width: `${uploadProgress}%` }} />
                 </div>
               )}
             </div>
@@ -170,7 +171,8 @@ const VideoPreview = ({ file, onRemove, uploadProgress = 0, maxHeightClass = 'ma
           <button
             type="button"
             onClick={onRemove}
-            className="absolute top-2 right-2 bg-[#f91880] text-white p-1.5 rounded-full hover:bg-[#c4156a] transition z-20"
+            aria-label="Remove audio"
+            className="absolute top-2 right-2 w-7 h-7 bg-black/65 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white rounded-full flex items-center justify-center active:scale-90 transition-all duration-150 ease-apple z-20"
           >
             <X size={14} />
           </button>
@@ -179,14 +181,19 @@ const VideoPreview = ({ file, onRemove, uploadProgress = 0, maxHeightClass = 'ma
     );
   }
 
+  const hasFixedRatio = isFixedMediaAspectRatio(aspectRatio);
+
   return (
-    <div className={containerClasses}>
-      <div className="relative bg-black">
+    <div
+      className={`${containerClasses} ${hasFixedRatio ? 'mx-auto' : ''}`}
+      style={mediaAspectRatioStyle(aspectRatio)}
+    >
+      <div className={`relative bg-canvas ${hasFixedRatio ? 'h-full' : ''}`}>
         {status === STATUS.LOADING && !isUploading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/60 z-10">
+          <div className="absolute inset-0 flex items-center justify-center bg-canvas/60 z-10">
             <div className="flex flex-col items-center gap-2">
-              <div className="w-6 h-6 border-2 border-[#1d9bf0] border-t-transparent rounded-full animate-spin" />
-              <span className="text-xs text-[#71767b]">Loading video...</span>
+              <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+              <span className="text-xs text-steel">Loading video...</span>
             </div>
           </div>
         )}
@@ -194,7 +201,9 @@ const VideoPreview = ({ file, onRemove, uploadProgress = 0, maxHeightClass = 'ma
         <video
           ref={mediaRef}
           src={objectUrl || undefined}
-          className={`w-full h-auto object-contain bg-black ${maxHeightClass}`}
+          className={hasFixedRatio
+            ? 'w-full h-full block object-cover bg-canvas'
+            : `w-full h-auto object-contain bg-canvas ${maxHeightClass}`}
           playsInline
           muted
           controls
@@ -204,8 +213,8 @@ const VideoPreview = ({ file, onRemove, uploadProgress = 0, maxHeightClass = 'ma
         />
 
         {isUploading && (
-          <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#2f3336]">
-            <div className="h-full bg-[#1d9bf0] transition-all duration-200" style={{ width: `${uploadProgress}%` }} />
+          <div className="absolute bottom-0 left-0 right-0 h-1 bg-line">
+            <div className="h-full bg-accent transition-all duration-200" style={{ width: `${uploadProgress}%` }} />
           </div>
         )}
       </div>
@@ -214,9 +223,10 @@ const VideoPreview = ({ file, onRemove, uploadProgress = 0, maxHeightClass = 'ma
         <button
           type="button"
           onClick={onRemove}
-          className="absolute top-3 right-3 bg-[#f91880] text-white p-2 rounded-full hover:bg-[#c4156a] transition z-20"
+          aria-label="Remove video"
+          className="absolute top-3 right-3 w-8 h-8 bg-black/65 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white rounded-full flex items-center justify-center active:scale-90 transition-all duration-150 ease-apple z-20"
         >
-          <X size={16} />
+          <X size={15} />
         </button>
       )}
     </div>

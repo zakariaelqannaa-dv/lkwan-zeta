@@ -14,6 +14,9 @@ export default function useCompose(user) {
   const [audioAttachment, setAudioAttachment] = useState(null);
   const [showEmoji, setShowEmoji] = useState(false);
   const [videoUploadProgress, setVideoUploadProgress] = useState(0);
+  // Display frame for attached media: 'auto' (natural) or one of
+  // '9:16' | '1:1' | '4:6' | '16:9' (see utils/aspectRatio).
+  const [mediaAspectRatio, setMediaAspectRatio] = useState('auto');
 
   const imageInputRef = useRef();
   const videoInputRef = useRef();
@@ -213,6 +216,7 @@ export default function useCompose(user) {
     setVideoAttachment(null);
     setAudioAttachment(null);
     setVideoUploadProgress(0);
+    setMediaAspectRatio('auto');
     setError('');
   }, []);
 
@@ -225,6 +229,7 @@ export default function useCompose(user) {
     audioAttachment, setAudioAttachment,
     showEmoji, setShowEmoji,
     videoUploadProgress,
+    mediaAspectRatio, setMediaAspectRatio,
     imageInputRef, videoInputRef, audioInputRef, cameraInputRef, emojiBtnRef,
     handleFileSelect, handleVideoSelect, handleAudioSelect,
     removeImage, handleEmojiSelect, handleCloseEmoji,
